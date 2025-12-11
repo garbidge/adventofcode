@@ -2,11 +2,10 @@ from functools import cache
 from aocd.models import Puzzle
 
 def parse(input):
-    parsed = {}
-    for line in input.splitlines():
-        device, outputs = line.split(': ')
-        parsed[device] = set(outputs.split(' '))
-    return parsed
+    return {
+        device: outputs.split()
+        for device,outputs in (line.split(': ') for line in input.splitlines())
+    }
 
 def part_a(data):
     @cache
