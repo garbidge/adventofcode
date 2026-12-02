@@ -1,6 +1,5 @@
 import math
 from typing import Counter
-
 from aocd.models import Puzzle
 from utils import pint
 
