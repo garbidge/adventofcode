@@ -12,8 +12,8 @@ def solve(locations):
             dx = x2 - x1
             dy = y2 - y1
             if all(coord in locations for coord in ((x1+dy, y1-dx), (x2+dy, y2-dx))):
+                a += (x1 == x2)
                 b += 1
-                if x1 == x2: a += 1
     return a,b
 
 puzzle = Puzzle(2026, 3)
