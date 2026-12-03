@@ -25,8 +25,7 @@ def part_b(data):
     distance = 0
     for (char, next_index) in lookup.items():
         if char in counts:
-            offset = index - next_index
-            distance += (counts[char] * len(lookup)) + offset
+            distance += (counts[char] * len(lookup)) + (index - next_index)
             index = next_index
     return distance
 
