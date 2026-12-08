@@ -43,14 +43,14 @@ def resolver(eval_funcs):
         if name not in cache:
             if name in circular_check: return None
             circular_check.add(name)
-            try: cache[name] = next((value for f in eval_funcs[name] if (value := f(resolve)) is not None), None)
-            finally: circular_check.remove(name)
+            cache[name] = next((value for f in eval_funcs[name] if (value := f(resolve)) is not None), None)
+            circular_check.remove(name)
         return cache[name]
     
     return resolve
 
 def tuple_to_output(t):
-    return ','.join(map(str, t))
+    return ','.join(map(str, map(int, t)))
 
 puzzle = Puzzle(2026, 7)
 funcs = map_functions(puzzle.input_data.splitlines())
