@@ -5,19 +5,17 @@ def parse(input):
     return [seed, int(start) - 1, int(length)]
 
 def calculate(seed, start, length):
-    cache = {i: c for i, c in enumerate(seed)}
-    
     def char_at(index):
-        if index not in cache:
-            size = len(seed)
-            n = 0
-            while size < index + 1:
-                n += 1
-                size += n
-            position_inside = index - (size - n)
-            reverse = n - position_inside - 1
-            cache[index] = char_at(n - 1 + reverse)
-        return cache[index]
+        if index < len(seed):
+            return seed[index]
+        size = len(seed)
+        n = 0
+        while size < index + 1:
+            n += 1
+            size += n
+        position_inside = index - (size - n)
+        reverse = n - position_inside - 1
+        return char_at(n - 1 + reverse)
 
     return ''.join(char_at(i) for i in range(start, start + length))
 
