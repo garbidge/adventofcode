@@ -31,12 +31,14 @@ def part_b(data):
         else:
             _,operator,value = condition.split()
             value = int(value)
-            for (lower,upper) in ranges:
-                next_lower, next_upper = calculate_val((lower, upper))
-                if operator == '<':
+            if operator == '<':
+                for (lower,upper) in ranges:
+                    next_lower, next_upper = calculate_val((lower, upper))
                     if value <= upper: next_values.add((max(lower, value), upper))
                     if not value <= next_lower: next_values.add((next_lower, min(next_upper, value-1)))
-                elif operator == '>':
+            else:
+                for (lower,upper) in ranges:
+                    next_lower, next_upper = calculate_val((lower, upper))
                     if value >= lower: next_values.add((lower, min(upper, value)))
                     if not value >= next_upper: next_values.add((max(next_lower, value+1), next_upper))
         ranges = combine_ranges(next_values)
