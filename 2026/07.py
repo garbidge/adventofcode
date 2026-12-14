@@ -1,60 +1,39 @@
-from collections import defaultdict
-import re
 from aocd.models import Puzzle
-from utils import tuple_add, tuple_sub
+import z3
 
-def map_functions(data):
-    funcs = defaultdict(list)
+def parse(data):
+    symbols, equations = {}, []
+    def add_symbols(names):
+        for name in names:
+            if name not in symbols: symbols[name] = z3.Real(name)
+        return [symbols[name] for name in names]
+    
     for line in data:
-        if (match := re.match(r"(\w+) is at (\d+),(\d+)", line)):
-            name, x, y = match.groups()
-            funcs[name].append(constant_value(int(x), int(y)))
-        elif (match := re.match(r"(\w+) is ([\+-]\d+),([\+-]\d+) from (\w+)", line)):
-            end, x, y, start = match.groups()
-            funcs[start].append(evaluated_value(-int(x), -int(y), end))
-            funcs[end].append(evaluated_value(int(x), int(y), start))
-        elif (match := re.match(r"(\w+) is between (\w+) and (\w+)", line)):
-            middle, start, end = match.groups()
-            funcs[middle].append(evaluated_relation(start, end, lambda s, e: tuple(n / 2 for n in tuple_add(s, e))))
-            funcs[end].append(evaluated_relation(start, middle, lambda s, m: tuple_add(m, tuple_sub(m, s))))
-            funcs[start].append(evaluated_relation(middle, end, lambda m, e: tuple_add(m, tuple_sub(m, e))))
-    return funcs
+        match line.split():
+            case [name, "is", "at", xy]:
+                sym_x, sym_y = add_symbols([f'{name}_x', f'{name}_y'])
+                x,y = map(int, xy.split(','))
+                equations.append(sym_x == x)
+                equations.append(sym_y == y)
+            case [end, "is", xy, "from", start]:
+                end_x, end_y, start_x, start_y = add_symbols([f'{end}_x', f'{end}_y', f'{start}_x', f'{start}_y'])
+                x,y = map(int, xy.split(','))
+                equations.append(end_x == start_x + x)
+                equations.append(end_y == start_y + y)
+            case [middle, "is", "between", start, "and", end]:
+                mx, my, sx, sy, ex, ey = add_symbols([f'{middle}_x', f'{middle}_y', f'{start}_x', f'{start}_y', f'{end}_x', f'{end}_y'])
+                equations.append(mx == (sx + ex) / 2)
+                equations.append(my == (sy + ey) / 2)
+    return symbols, equations
 
-def constant_value(x, y):
-    return lambda _: (x, y)
-
-def evaluated_value(dx,dy,target):
-    def evaluate(resolve_func):
-        value = resolve_func(target)
-        return value if value is None else tuple_add(value, (dx, dy))
-    return evaluate
-
-def evaluated_relation(a, b, operation):
-    def evaluate(resolve_func):
-        first, second = resolve_func(a), resolve_func(b)
-        return None if first is None or second is None else operation(first, second)
-    return evaluate
-
-def resolver(eval_funcs):
-    cache = {}
-    circular_check = set()
-    
-    def resolve(name):
-        if name not in cache:
-            if name in circular_check: return None
-            circular_check.add(name)
-            cache[name] = next((value for f in eval_funcs[name] if (value := f(resolve)) is not None), None)
-            circular_check.remove(name)
-        return cache[name]
-    
-    return resolve
-
-def tuple_to_output(t):
-    return ','.join(map(str, map(int, t)))
+def solve(symbols, equations, target):
+    solver = z3.Solver()
+    solver.add(*equations)
+    if solver.check() != z3.sat: raise Exception("No solution found")
+    model = solver.model()
+    return f'{model.eval(symbols[f"{target}_x"])},{model.eval(symbols[f"{target}_y"])}'
 
 puzzle = Puzzle(2026, 7)
-funcs = map_functions(puzzle.input_data.splitlines())
-resolve = resolver(funcs)
-
-print("part A", tuple_to_output(resolve('SHOVEL')))
-print("part B", tuple_to_output(resolve('X'))) # doesnt work
+symbols, equations = parse(puzzle.input_data.splitlines())
+print("part A", solve(symbols, equations, 'SHOVEL'))
+print("part B", solve(symbols, equations, 'X'))
